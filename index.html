@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Provas Arcanas — Um Duelo por Hogwarts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@400;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   PROVAS ARCANAS — folha de estilo
+   Autoria: Henrique Brandão (@riqueikki)
+   ============================================================ */
+:root{
+  --ink: #0b0a12;
+  --ink-2: #14121e;
+  --parchment: #ece3c9;
+  --parchment-dim: #cfc4a2;
+  --gold: #c9a227;
+  --gold-bright: #f0cf6a;
+  --ember: #7a2e1d;
+  --line: rgba(201,162,39,0.35);
+
+  --house-primary: #3a2e17;
+  --house-secondary: #c9a227;
+  --house-text: #ece3c9;
+  --house-glow: rgba(201,162,39,0.45);
+}
+
+*{ box-sizing:border-box; }
+html,body{ margin:0; padding:0; height:100%; }
+body{
+  min-height:100vh;
+  background:
+    radial-gradient(ellipse at 20% -10%, rgba(201,162,39,0.10), transparent 45%),
+    radial-gradient(ellipse at 90% 110%, rgba(122,46,29,0.18), transparent 50%),
+    linear-gradient(180deg, var(--ink) 0%, var(--ink-2) 60%, var(--ink) 100%);
+  color: var(--parchment);
+  font-family: 'EB Garamond', serif;
+  overflow-x:hidden;
+  position:relative;
+}
+h1,h2,h3, .display{ font-family:'Cinzel Decorative', 'Cinzel', serif; letter-spacing:0.02em; }
+h2, h3{ font-family:'Cinzel', serif; }
+
+/* ---------- ambient particles ---------- */
+#ember-field{
+  position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden;
+}
+.ember{
+  position:absolute; bottom:-10px; border-radius:50%;
+  background: radial-gradient(circle, var(--gold-bright), transparent 70%);
+  opacity:0.55; filter: blur(0.3px);
+  animation: rise linear infinite;
+}
+@keyframes rise{
+  0%{ transform: translateY(0) translateX(0); opacity:0; }
+  10%{ opacity:0.6; }
+  100%{ transform: translateY(-110vh) translateX(var(--drift,20px)); opacity:0; }
+}
+
+.stage{ position:relative; z-index:1; min-height:100vh; }
+
+/* ---------- screen management ---------- */
+.screen{
+  display:none;
+  min-height:100vh;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  padding: 40px 18px 60px;
+}
+.screen.active{ display:flex; animation: fadeIn 0.6s ease; }
+@keyframes fadeIn{
+  from{ opacity:0; transform: translateY(10px); }
+  to{ opacity:1; transform: translateY(0); }
+}
+
+/* ---------- shared components ---------- */
+.eyebrow{
+  text-transform:uppercase; letter-spacing:0.35em; font-size:0.72rem;
+  color: var(--gold); font-family:'Cinzel', serif; margin-bottom:10px; opacity:0.85;
+}
+.frame-card{
+  background: linear-gradient(180deg, rgba(20,18,30,0.85), rgba(11,10,18,0.9));
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.4), 0 20px 60px rgba(0,0,0,0.55), inset 0 0 40px rgba(201,162,39,0.04);
+  position:relative;
+}
+.frame-card::before{
+  content:""; position:absolute; inset:6px; border:1px solid rgba(201,162,39,0.18);
+  border-radius:2px; pointer-events:none;
+}
+.btn{
+  font-family:'Cinzel', serif; font-size:0.95rem; letter-spacing:0.06em;
+  color: var(--parchment); background: linear-gradient(180deg, rgba(201,162,39,0.16), rgba(201,162,39,0.04));
+  border:1px solid var(--line); padding:14px 30px; border-radius:2px; cursor:pointer;
+  text-transform:uppercase; transition: all 0.25s ease; position:relative; overflow:hidden;
+}
+.btn::after{
+  content:""; position:absolute; inset:0; background: linear-gradient(120deg, transparent, rgba(240,207,106,0.25), transparent);
+  transform: translateX(-120%); transition: transform 0.5s ease;
+}
+.btn:hover{ border-color:var(--gold-bright); box-shadow:0 0 18px rgba(201,162,39,0.35); color:var(--gold-bright); }
+.btn:hover::after{ transform: translateX(120%); }
+.btn:active{ transform: scale(0.97); }
+.btn:disabled{ opacity:0.35; cursor:not-allowed; }
+.btn:disabled::after{ display:none; }
+.btn-ghost{ background:transparent; }
+
+/* ---------- main menu ---------- */
+#screen-menu .title-wrap{ text-align:center; margin-bottom:46px; }
+#screen-menu h1{
+  font-size: clamp(2.4rem, 6vw, 4.2rem); margin:0 0 6px;
+  color: var(--gold-bright);
+  text-shadow: 0 0 22px rgba(240,207,106,0.35), 0 2px 0 rgba(0,0,0,0.6);
+}
+#screen-menu .subtitle{
+  font-style:italic; color:var(--parchment-dim); letter-spacing:0.05em; font-size:1.05rem;
+}
+.menu-actions{ display:flex; flex-direction:column; gap:16px; align-items:center; }
+.crest-corner-row{ display:flex; gap:18px; margin-top:44px; opacity:0.85; }
+.crest-corner-row svg{ width:44px; height:auto; filter: drop-shadow(0 0 6px rgba(0,0,0,0.5)); }
+
+/* ---------- character creation ---------- */
+.panel{ width:min(480px, 92vw); padding:40px 34px; }
+.panel h2{ font-size:1.6rem; margin:0 0 4px; color:var(--gold-bright); text-align:center; }
+.panel p.hint{ text-align:center; color:var(--parchment-dim); font-style:italic; margin-top:0; margin-bottom:26px; font-size:0.95rem; }
+.field-label{ display:block; font-family:'Cinzel',serif; font-size:0.8rem; letter-spacing:0.08em; text-transform:uppercase; color:var(--gold); margin-bottom:10px; }
+input[type="text"]{
+  width:100%; background:rgba(0,0,0,0.35); border:1px solid var(--line); color:var(--parchment);
+  font-family:'EB Garamond', serif; font-size:1.15rem; padding:13px 16px; border-radius:2px; outline:none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+input[type="text"]:focus{ border-color:var(--gold-bright); box-shadow:0 0 12px rgba(201,162,39,0.3); }
+.panel-actions{ display:flex; justify-content:center; margin-top:28px; }
+.error-msg{ color:#d97757; font-size:0.85rem; text-align:center; min-height:1.2em; margin-top:10px; font-style:italic; }
+
+/* ---------- house selection ---------- */
+#screen-houses .heading{ text-align:center; margin-bottom:34px; }
+#screen-houses h2{ font-size:1.9rem; color:var(--gold-bright); margin:0; }
+.house-grid{
+  display:grid; grid-template-columns:repeat(4, 1fr); gap:22px;
+  width:min(1000px, 94vw);
+}
+@media (max-width: 880px){ .house-grid{ grid-template-columns:repeat(2, 1fr); } }
+@media (max-width: 480px){ .house-grid{ grid-template-columns:1fr; } }
+
+.house-card{
+  cursor:pointer; padding:20px 16px 22px; text-align:center; border-radius:4px;
+  border:1px solid var(--line); background: rgba(15,13,22,0.6);
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  position:relative;
+}
+.house-card:hover{ transform: translateY(-6px); border-color: var(--card-glow, var(--gold-bright)); box-shadow:0 12px 30px rgba(0,0,0,0.5), 0 0 26px var(--card-glow-soft, rgba(201,162,39,0.3)); }
+.house-card.selected{ border-color: var(--card-glow, var(--gold-bright)); box-shadow:0 0 0 2px var(--card-glow, var(--gold-bright)), 0 0 30px var(--card-glow-soft, rgba(201,162,39,0.5)); }
+.house-card svg{ width:100%; max-width:150px; height:auto; margin-bottom:12px; }
+.house-card .h-name{ font-family:'Cinzel', serif; font-size:1.15rem; letter-spacing:0.04em; }
+.house-card .h-motto{ font-size:0.82rem; color:var(--parchment-dim); font-style:italic; margin-top:4px; }
+
+.house-confirm{ margin-top:34px; display:flex; flex-direction:column; align-items:center; gap:14px; }
+
+/* ---------- battle screen ---------- */
+#screen-battle{ padding-top:26px; }
+.battle-wrap{ width:min(920px, 95vw); display:flex; flex-direction:column; gap:18px; }
+.gauntlet-track{
+  display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;
+}
+.track-node{
+  width:11px; height:11px; border-radius:50%; background:rgba(201,162,39,0.15); border:1px solid var(--line);
+  transition: all 0.3s ease;
+}
+.track-node.done{ background:var(--gold-bright); box-shadow:0 0 8px var(--gold-bright); }
+.track-node.current{ background:var(--ember); box-shadow:0 0 10px var(--ember); border-color:#e8895f; }
+
+.combatants{ display:flex; justify-content:space-between; align-items:stretch; gap:16px; }
+.combatant{ flex:1; padding:18px 20px; }
+.combatant .name{ font-family:'Cinzel', serif; font-size:1.05rem; }
+.combatant .role{ font-size:0.78rem; color:var(--parchment-dim); font-style:italic; margin-bottom:10px; }
+.bar-row{ display:flex; align-items:center; gap:8px; margin-top:8px; }
+.bar-label{ width:26px; font-size:0.72rem; font-family:'Cinzel', serif; color:var(--parchment-dim); }
+.bar-track{ flex:1; height:10px; border-radius:6px; background:rgba(0,0,0,0.45); border:1px solid rgba(255,255,255,0.06); overflow:hidden; }
+.bar-fill{ height:100%; border-radius:6px; transition: width 0.5s cubic-bezier(.4,0,.2,1); }
+.bar-fill.hp{ background: linear-gradient(90deg, #8a1f1f, #d94f3a); }
+.bar-fill.mana{ background: linear-gradient(90deg, #1c4a6b, #4fa6d9); }
+.bar-fill.enemy-hp{ background: linear-gradient(90deg, #5a1010, #b23a2e); }
+.status-tag{
+  display:inline-block; margin-top:8px; font-size:0.7rem; letter-spacing:0.06em; text-transform:uppercase;
+  padding:3px 8px; border-radius:20px; border:1px solid var(--line); color:var(--gold-bright); opacity:0;
+  transition: opacity 0.3s ease;
+}
+.status-tag.show{ opacity:1; }
+
+.vs-emblem{ display:flex; align-items:center; justify-content:center; width:60px; }
+.vs-emblem svg{ width:100%; height:auto; opacity:0.8; }
+
+.shake{ animation: shakeAnim 0.4s ease; }
+@keyframes shakeAnim{
+  0%,100%{ transform: translateX(0); }
+  20%{ transform: translateX(-6px); }
+  40%{ transform: translateX(6px); }
+  60%{ transform: translateX(-4px); }
+  80%{ transform: translateX(4px); }
+}
+.flash-heal{ animation: healFlash 0.5s ease; }
+@keyframes healFlash{
+  0%,100%{ box-shadow:none; }
+  50%{ box-shadow: 0 0 30px rgba(90,200,120,0.55) inset, 0 0 20px rgba(90,200,120,0.35); }
+}
+.flash-crit{ animation: critFlash 0.45s ease; }
+@keyframes critFlash{
+  0%,100%{ filter:none; }
+  50%{ filter: brightness(1.6) drop-shadow(0 0 12px var(--gold-bright)); }
+}
+
+.battle-log{
+  height:132px; overflow-y:auto; padding:14px 18px; font-size:0.92rem; line-height:1.5;
+  display:flex; flex-direction:column-reverse; gap:6px;
+}
+.battle-log .entry{ opacity:0; animation: logIn 0.35s ease forwards; }
+.battle-log .entry.player{ color:var(--gold-bright); }
+.battle-log .entry.enemy{ color:#e8a08a; }
+.battle-log .entry.system{ color:var(--parchment-dim); font-style:italic; }
+@keyframes logIn{ from{ opacity:0; transform: translateY(6px); } to{ opacity:1; transform: translateY(0); } }
+.battle-log::-webkit-scrollbar{ width:6px; }
+.battle-log::-webkit-scrollbar-thumb{ background:var(--line); border-radius:4px; }
+
+.spellbook{ display:grid; grid-template-columns:repeat(4, 1fr); gap:12px; }
+@media (max-width:620px){ .spellbook{ grid-template-columns:repeat(2, 1fr); } }
+.spell-btn{
+  display:flex; flex-direction:column; align-items:center; gap:8px; padding:14px 8px 12px;
+  background: rgba(15,13,22,0.65); border:1px solid var(--line); border-radius:4px; cursor:pointer;
+  color:var(--parchment); transition: all 0.2s ease; font-family:'Cinzel', serif;
+}
+.spell-btn svg{ width:26px; height:26px; stroke:var(--gold-bright); }
+.spell-btn .sname{ font-size:0.85rem; }
+.spell-btn .scost{ font-size:0.7rem; color:var(--parchment-dim); }
+.spell-btn:hover:not(:disabled){ border-color:var(--gold-bright); box-shadow:0 0 16px rgba(201,162,39,0.3); transform: translateY(-3px); }
+.spell-btn:disabled{ opacity:0.3; cursor:not-allowed; }
+
+/* ---------- modal (victory/defeat/intro) ---------- */
+.modal-overlay{
+  position:fixed; inset:0; background:rgba(4,3,7,0.82); z-index:50;
+  display:flex; align-items:center; justify-content:center; padding:20px;
+  opacity:0; pointer-events:none; transition: opacity 0.35s ease;
+}
+.modal-overlay.show{ opacity:1; pointer-events:all; }
+.modal-box{ width:min(460px, 92vw); padding:38px 30px; text-align:center; transform: scale(0.92); transition: transform 0.35s ease; }
+.modal-overlay.show .modal-box{ transform: scale(1); }
+.modal-box h2{ color:var(--gold-bright); font-size:1.6rem; margin:0 0 14px; }
+.modal-box p{ color:var(--parchment-dim); line-height:1.6; margin-bottom:24px; }
+.modal-actions{ display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+
+/* ---------- dedication screen ---------- */
+#screen-dedication{
+  --house-primary:#0f2e1c; --house-secondary:#9aa0a3;
+}
+.dedication-card{
+  width:min(600px, 92vw); padding:48px 40px; text-align:center; position:relative;
+  background: linear-gradient(180deg, rgba(15,46,28,0.55), rgba(11,10,18,0.92));
+}
+.dedication-card .serpent{ width:64px; margin:0 auto 18px; opacity:0.85; }
+.dedication-card h2{
+  font-family:'Cinzel Decorative', serif; font-size:1.7rem; color:#c9d6c8; margin:0 0 22px;
+}
+.dedication-card .to-line{ font-size:1.05rem; color:var(--gold-bright); font-style:italic; margin-bottom:18px; }
+.dedication-card p.body-text{ font-size:1.08rem; line-height:1.85; color:var(--parchment); margin-bottom:8px; }
+.dedication-card .sig{ margin-top:26px; font-family:'Cinzel', serif; font-size:0.9rem; color:var(--parchment-dim); letter-spacing:0.05em; }
+
+/* ---------- footer credit ---------- */
+.credit{
+  position:relative; z-index:2; text-align:center; padding:18px 12px 26px; font-size:0.78rem;
+  color: rgba(236,227,201,0.45); font-family:'Cinzel', serif; letter-spacing:0.04em;
+}
+.credit a{ color: rgba(201,162,39,0.7); text-decoration:none; border-bottom:1px dotted rgba(201,162,39,0.4); }
+.credit a:hover{ color: var(--gold-bright); }
+
+.back-link{ margin-top:30px; }
+.back-link .btn{ font-size:0.8rem; padding:10px 22px; }
+
+/* focus visibility */
+button:focus-visible, input:focus-visible{ outline:2px solid var(--gold-bright); outline-offset:2px; }
+
+@media (prefers-reduced-motion: reduce){
+  *{ animation-duration:0.001ms !important; transition-duration:0.001ms !important; }
+}
+</style>
+</head>
+<body>
+
+<div id="ember-field"></div>
+
+<div class="stage">
+
+  <!-- ============ MAIN MENU ============ -->
+  <section id="screen-menu" class="screen active">
+    <div class="title-wrap">
+      <div class="eyebrow">Uma história de magia e coragem</div>
+      <h1>Provas Arcanas</h1>
+      <div class="subtitle">um duelo por Hogwarts</div>
+    </div>
+    <div class="menu-actions">
+      <button class="btn" id="btn-new-game">Novo Jogo</button>
+      <button class="btn btn-ghost" id="btn-dedication">Dedicatória</button>
+    </div>
+    <div class="crest-corner-row" id="menu-crests"></div>
+  </section>
+
+  <!-- ============ CHARACTER CREATION ============ -->
+  <section id="screen-create" class="screen">
+    <div class="panel frame-card">
+      <h2>Quem entra pelos portões?</h2>
+      <p class="hint">Todo grande bruxo começa com um nome.</p>
+      <label class="field-label" for="input-name">Seu nome</label>
+      <input type="text" id="input-name" maxlength="24" placeholder="Ex.: Elara Duncraft" autocomplete="off">
+      <div class="error-msg" id="name-error"></div>
+      <div class="panel-actions">
+        <button class="btn" id="btn-to-houses">Continuar</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ HOUSE SELECTION ============ -->
+  <section id="screen-houses" class="screen">
+    <div class="heading">
+      <div class="eyebrow" id="houses-eyebrow">Bem-vindo(a)</div>
+      <h2>Escolha sua casa</h2>
+    </div>
+    <div class="house-grid" id="house-grid"></div>
+    <div class="house-confirm">
+      <div class="error-msg" id="house-error"></div>
+      <button class="btn" id="btn-confirm-house" disabled>Ser selecionado(a)</button>
+    </div>
+  </section>
+
+  <!-- ============ BATTLE ============ -->
+  <section id="screen-battle" class="screen">
+    <div class="battle-wrap">
+      <div class="gauntlet-track" id="gauntlet-track"></div>
+
+      <div class="combatants">
+        <div class="combatant frame-card" id="player-panel">
+          <div class="name" id="player-name">—</div>
+          <div class="role" id="player-house-label">—</div>
+          <div class="bar-row"><span class="bar-label">HP</span><div class="bar-track"><div class="bar-fill hp" id="player-hp-fill"></div></div></div>
+          <div class="bar-row"><span class="bar-label">MP</span><div class="bar-track"><div class="bar-fill mana" id="player-mp-fill"></div></div></div>
+          <div class="status-tag" id="player-status">Protegido</div>
+        </div>
+
+        <div class="vs-emblem" id="vs-emblem"></div>
+
+        <div class="combatant frame-card" id="enemy-panel">
+          <div class="name" id="enemy-name">—</div>
+          <div class="role" id="enemy-role">—</div>
+          <div class="bar-row"><span class="bar-label">HP</span><div class="bar-track"><div class="bar-fill enemy-hp" id="enemy-hp-fill"></div></div></div>
+          <div class="status-tag" id="enemy-status">Paralisado</div>
+        </div>
+      </div>
+
+      <div class="battle-log frame-card" id="battle-log"></div>
+
+      <div class="spellbook" id="spellbook"></div>
+    </div>
+  </section>
+
+  <!-- ============ DEDICATION ============ -->
+  <section id="screen-dedication" class="screen">
+    <div class="dedication-card frame-card">
+      <svg class="serpent" viewBox="0 0 100 100" fill="none" stroke="#9aa0a3" stroke-width="3" stroke-linecap="round">
+        <path d="M20 75c8 10 24 10 30 0s-6-18-2-28 22-10 30 0"/>
+        <circle cx="78" cy="47" r="2.6" fill="#9aa0a3" stroke="none"/>
+      </svg>
+      <div class="to-line">Dedicado à minha Ly, Maelle Nash</div>
+      <h2>Um feitiço de gratidão</h2>
+      <p class="body-text">Com a lealdade e a dedicação dignas de uma verdadeira Sonserina, você foi a faísca que acendeu a minha inspiração para criar este site.</p>
+      <p class="body-text">Obrigado por ser meu porto seguro e minha magia diária.</p>
+      <div class="sig">— Henrique</div>
+    </div>
+    <div class="back-link"><button class="btn btn-ghost" id="btn-dedication-back">Voltar ao início</button></div>
+  </section>
+
+</div>
+
+<!-- ============ MODAL ============ -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal-box frame-card">
+    <h2 id="modal-title">—</h2>
+    <p id="modal-text">—</p>
+    <div class="modal-actions" id="modal-actions"></div>
+  </div>
+</div>
+
+<footer class="credit">
+  Criado por <strong>Henrique Brandão</strong> · GitHub <a href="https://github.com/riqueikki" target="_blank" rel="noopener">@riqueikki</a>
+</footer>
+
+<script>
+/* ============================================================
+   PROVAS ARCANAS — motor do jogo
+   Autoria: Henrique Brandão (@riqueikki)
+   ============================================================ */
+
+/* ---------------- ícones (sem emojis) ---------------- */
+const ICONS = {
+  sword: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.2 3.8 19.8 9.4 10.4 18.8l-5-.6-.6-5z"/><path d="M5.4 13.8 2.6 16.6l1 3.8 3.8 1 2.8-2.8"/><path d="M14.2 3.8 16.6 1.4"/><path d="M11 13 15.5 8.5"/></svg>`,
+  potion: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2.5h6"/><path d="M10 2.5v6.2l-5.3 9.1A2.6 2.6 0 0 0 7 21.5h10a2.6 2.6 0 0 0 2.3-3.7L14 8.7V2.5"/><path d="M7.2 15h9.6"/></svg>`,
+  shield: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2 19 6v6c0 4.6-3 7.9-7 9.2-4-1.3-7-4.6-7-9.2V6z"/><path d="M9 12.2l2 2 4-4.4"/></svg>`,
+  hourglass: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 2.5h11"/><path d="M6.5 21.5h11"/><path d="M7.2 2.5c0 5.2 4.8 5.4 4.8 9.5s-4.8 4.3-4.8 9.5"/><path d="M16.8 2.5c0 5.2-4.8 5.4-4.8 9.5s4.8 4.3 4.8 9.5"/></svg>`,
+};
+
+/* ---------------- dados das casas ---------------- */
+const HOUSES = [
+  {
+    id:'grifinoria', name:'Grifinória', animal:'leão', motto:'Coragem acima de tudo',
+    primary:'#5c0f0f', secondary:'#d3a625', glow:'#e2b23a',
+    studentName:'Cassian Thorne', directorTitle:'Diretora', directorName:'Elowen Ashcroft'
+  },
+  {
+    id:'corvinal', name:'Corvinal', animal:'águia', motto:'A mente é a maior varinha',
+    primary:'#0e1a40', secondary:'#946b2d', glow:'#5fa3d6',
+    studentName:'Priscilla Hawke', directorTitle:'Diretor', directorName:'Alaric Finch'
+  },
+  {
+    id:'sonserina', name:'Sonserina', animal:'serpente', motto:'Ambição forja destinos',
+    primary:'#0f3a24', secondary:'#a9b0ac', glow:'#4fae7c',
+    studentName:'Cassius Blackwood', directorTitle:'Diretora', directorName:'Morgana Sable'
+  },
+  {
+    id:'lufalufa', name:'Lufa-Lufa', animal:'texugo', motto:'Lealdade que não se abala',
+    primary:'#8a5a12', secondary:'#2c2420', glow:'#ecb939'
+  ,  directorTitle:'Diretor', directorName:'Cornelius Hart', studentName:'Tobias Wren'
+  },
+];
+
+/* ---------------- feitiços do jogador (nomes canônicos do universo Harry Potter) ---------------- */
+/* unlockAt = índice do duelo (na jornada) a partir do qual o feitiço fica disponível.
+   0 = disponível desde o primeiro duelo. 3 = disponível ao entrar na fase dos diretores. */
+const SPELLS = [
+  { id:'expelliarmus', name:'Expelliarmus',     type:'ataque',    cost:12, icon:'sword',     dmgMin:10, dmgMax:16, unlockAt:0 },
+  { id:'confringo',    name:'Confringo',        type:'ataque',    cost:22, icon:'sword',     dmgMin:20, dmgMax:30, unlockAt:3 },
+  { id:'episkey',      name:'Episkey',          type:'cura',      cost:18, icon:'potion',    healMin:16, healMax:24, unlockAt:0 },
+  { id:'protego',      name:'Protego',          type:'defesa',    cost:10, icon:'shield',    reduction:0.5, unlockAt:0 },
+  { id:'fiantoduri',   name:'Fianto Duri',      type:'defesa',    cost:18, icon:'shield',    reduction:0.75, unlockAt:3 },
+  { id:'petrificus',   name:'Petrificus Totalus', type:'paralisia', cost:22, icon:'hourglass', chance:0.7, mode:'skip', unlockAt:0 },
+  { id:'impedimenta',  name:'Impedimenta',      type:'paralisia', cost:14, icon:'hourglass', chance:0.5, mode:'slow', unlockAt:3 },
+];
+
+/* ---------------- emblemas heráldicos (SVG originais) ---------------- */
+function crestSVG(house, size){
+  const id = 'grad-' + house.id;
+  const animalPaths = {
+    leao: `
+      <circle cx="0" cy="-6" r="15" fill="none" stroke="currentColor" stroke-width="2"/>
+      <g stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M-14 -14 -22 -22 M-16 -6 -25 -6 M-14 2 -22 8 M14 -14 22 -22 M16 -6 25 -6 M14 2 22 8"/>
+      </g>
+      <circle cx="-6" cy="-8" r="1.6" fill="currentColor"/>
+      <circle cx="6" cy="-8" r="1.6" fill="currentColor"/>
+      <path d="M-4 -1 Q0 3 4 -1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      <path d="M0 1 L0 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    `,
+    aguia: `
+      <path d="M0 -20 L4 -6 L22 -2 L6 4 L10 20 L0 8 L-10 20 L-6 4 L-22 -2 L-4 -6 Z"
+        fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="0" cy="-9" r="1.6" fill="currentColor"/>
+    `,
+    serpente: `
+      <path d="M-16 14 C-6 22 6 22 10 12 C14 2 2 -2 4 -10 C6 -18 16 -18 20 -10"
+        fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="19" cy="-11" r="1.8" fill="currentColor"/>
+      <path d="M14 -14 L21 -17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    `,
+    texugo: `
+      <ellipse cx="0" cy="0" rx="15" ry="18" fill="none" stroke="currentColor" stroke-width="2"/>
+      <path d="M0 -18 L0 18" stroke="currentColor" stroke-width="2.4"/>
+      <path d="M-9 -15 -13 -21 M9 -15 13 -21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="-6" cy="-4" r="1.5" fill="currentColor"/>
+      <circle cx="6" cy="-4" r="1.5" fill="currentColor"/>
+    `
+  };
+  const animalKey = {leão:'leao', 'águia':'aguia', serpente:'serpente', texugo:'texugo'}[house.animal];
+  return `
+  <svg viewBox="0 0 160 200" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${house.secondary}" stop-opacity="0.9"/>
+        <stop offset="55%" stop-color="${house.primary}"/>
+        <stop offset="100%" stop-color="${house.primary}"/>
+      </linearGradient>
+    </defs>
+    <path d="M20 18 L80 6 L140 18 L140 100 C140 150 100 178 80 190 C60 178 20 150 20 100 Z"
+      fill="url(#${id})" stroke="${house.secondary}" stroke-width="4"/>
+    <path d="M26 22 L80 12 L134 22 L134 100 C134 146 98 172 80 183 C62 172 26 146 26 100 Z"
+      fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1.5"/>
+    <g transform="translate(80,108)" color="${house.secondary}">
+      ${animalPaths[animalKey]}
+    </g>
+    <rect x="14" y="0" width="132" height="24" rx="2" fill="${house.primary}" stroke="${house.secondary}" stroke-width="2"/>
+    <text x="80" y="17" text-anchor="middle" font-family="Cinzel, serif" font-size="13" fill="${house.secondary}" letter-spacing="1">${house.name}</text>
+  </svg>`;
+}
+
+/* ---------------- estado do jogo ---------------- */
+const game = {
+  playerName:'',
+  house:null,
+  hp:100, maxHp:100,
+  mana:100, maxMana:100,
+  shield:false,
+  shieldReduction:0.5,
+  gauntlet:[],
+  index:0,
+  enemy:null,
+  busy:false,
+};
+
+/* ---------------- utilitários de tela ---------------- */
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+function rand(min, max){ return Math.floor(Math.random() * (max - min + 1)) + min; }
+function clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
+
+/* ---------------- partículas ambiente ---------------- */
+function spawnEmbers(){
+  const field = document.getElementById('ember-field');
+  const count = window.innerWidth < 640 ? 14 : 26;
+  for(let i=0;i<count;i++){
+    const e = document.createElement('div');
+    e.className = 'ember';
+    const s = rand(3,7);
+    e.style.width = s+'px'; e.style.height = s+'px';
+    e.style.left = rand(0,100)+'vw';
+    e.style.setProperty('--drift', (rand(-60,60))+'px');
+    e.style.animationDuration = rand(9,20)+'s';
+    e.style.animationDelay = (-rand(0,20))+'s';
+    field.appendChild(e);
+  }
+}
+
+/* ---------------- menu principal ---------------- */
+function renderMenuCrests(){
+  const el = document.getElementById('menu-crests');
+  el.innerHTML = HOUSES.map(h => `<div title="${h.name}" style="color:${h.secondary}">${crestSVG(h)}</div>`).join('');
+}
+
+document.getElementById('btn-new-game').addEventListener('click', () => {
+  resetGame();
+  showScreen('screen-create');
+  document.getElementById('input-name').focus();
+});
+document.getElementById('btn-dedication').addEventListener('click', () => showScreen('screen-dedication'));
+document.getElementById('btn-dedication-back').addEventListener('click', () => showScreen('screen-menu'));
+
+function resetGame(){
+  game.playerName=''; game.house=null; game.hp=100; game.maxHp=100;
+  game.mana=100; game.maxMana=100; game.shield=false; game.gauntlet=[]; game.index=0; game.enemy=null; game.busy=false;
+  document.getElementById('input-name').value='';
+  document.getElementById('name-error').textContent='';
+  document.getElementById('house-error').textContent='';
+  document.querySelectorAll('.house-card').forEach(c=>c.classList.remove('selected'));
+  document.getElementById('btn-confirm-house').disabled = true;
+}
+
+/* ---------------- criação de personagem ---------------- */
+document.getElementById('btn-to-houses').addEventListener('click', () => {
+  const nameInput = document.getElementById('input-name');
+  const name = nameInput.value.trim();
+  const errEl = document.getElementById('name-error');
+  if(name.length < 2){
+    errEl.textContent = 'Todo bruxo precisa de um nome com ao menos duas letras.';
+    return;
+  }
+  errEl.textContent = '';
+  game.playerName = name;
+  document.getElementById('houses-eyebrow').textContent = `Bem-vindo(a), ${name}`;
+  showScreen('screen-houses');
+});
+document.getElementById('input-name').addEventListener('keydown', (e) => {
+  if(e.key === 'Enter') document.getElementById('btn-to-houses').click();
+});
+
+/* ---------------- seleção de casa ---------------- */
+function renderHouseGrid(){
+  const grid = document.getElementById('house-grid');
+  grid.innerHTML = HOUSES.map(h => `
+    <div class="house-card" data-id="${h.id}" style="--card-glow:${h.glow}; --card-glow-soft:${h.glow}55; color:${h.secondary}">
+      ${crestSVG(h)}
+      <div class="h-name" style="color:${h.secondary}">${h.name}</div>
+      <div class="h-motto">${h.motto}</div>
+    </div>
+  `).join('');
+  grid.querySelectorAll('.house-card').forEach(card => {
+    card.addEventListener('click', () => {
+      grid.querySelectorAll('.house-card').forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+      game.house = HOUSES.find(h => h.id === card.dataset.id);
+      document.getElementById('btn-confirm-house').disabled = false;
+      document.getElementById('house-error').textContent = '';
+    });
+  });
+}
+
+document.getElementById('btn-confirm-house').addEventListener('click', () => {
+  if(!game.house){
+    document.getElementById('house-error').textContent = 'Escolha uma casa para prosseguir.';
+    return;
+  }
+  buildGauntlet();
+  startBattleUI();
+  showScreen('screen-battle');
+  startEnemy(0);
+});
+
+/* ---------------- montagem da jornada (gauntlet) ---------------- */
+function buildGauntlet(){
+  const chosen = game.house;
+  const others = HOUSES.filter(h => h.id !== chosen.id);
+
+  const stage1 = others.map((h, i) => ({
+    name: h.studentName,
+    label: `Aluno(a) de ${h.name}`,
+    house: h, tier: 1,
+    hp: 65 + i*10, maxHp: 65 + i*10,
+    atkMin: 8 + i*2, atkMax: 14 + i*2,
+  }));
+
+  const directorOrder = [...others, chosen]; // diretor da própria casa por último
+  const stage2 = directorOrder.map((h, i) => ({
+    name: h.directorName,
+    label: `${h.directorTitle} de ${h.name}`,
+    house: h, tier: 2,
+    hp: 125 + i*16, maxHp: 125 + i*16,
+    atkMin: 15 + i*2, atkMax: 23 + i*3,
+  }));
+
+  game.gauntlet = [...stage1, ...stage2];
+}
+
+/* ---------------- UI de batalha: setup ---------------- */
+function startBattleUI(){
+  document.getElementById('player-name').textContent = game.playerName;
+  document.getElementById('player-house-label').textContent = `${game.house.name} · ${capitalize(game.house.animal)}`;
+  document.documentElement.style.setProperty('--house-glow-inline', game.house.glow);
+  renderGauntletTrack();
+  renderSpellbook();
+  renderVsEmblem();
+  updatePlayerBars();
+}
+function capitalize(s){ return s.charAt(0).toUpperCase()+s.slice(1); }
+
+function renderVsEmblem(){
+  document.getElementById('vs-emblem').innerHTML = `
+    <svg viewBox="0 0 60 60" fill="none" stroke="${game.house.glow}" stroke-width="1.4">
+      <circle cx="30" cy="30" r="26" stroke-dasharray="3 5"/>
+      <path d="M18 18 L42 42 M42 18 L18 42" stroke-width="2.2" stroke-linecap="round"/>
+    </svg>`;
+}
+
+function renderGauntletTrack(){
+  const track = document.getElementById('gauntlet-track');
+  track.innerHTML = game.gauntlet.map((e,i) => `<div class="track-node" data-i="${i}" title="${e.name}"></div>`).join('');
+}
+function refreshTrack(){
+  document.querySelectorAll('.track-node').forEach((node,i) => {
+    node.classList.toggle('done', i < game.index);
+    node.classList.toggle('current', i === game.index);
+  });
+}
+
+function renderSpellbook(){
+  const book = document.getElementById('spellbook');
+  const unlocked = SPELLS.filter(s => game.index >= s.unlockAt);
+  book.innerHTML = unlocked.map(s => `
+    <button class="spell-btn" data-id="${s.id}" title="${s.type}">
+      ${ICONS[s.icon]}
+      <span class="sname">${s.name}</span>
+      <span class="scost">${s.cost} PM</span>
+    </button>
+  `).join('');
+  book.querySelectorAll('.spell-btn').forEach(btn => {
+    btn.addEventListener('click', () => castSpell(btn.dataset.id));
+  });
+  setSpellButtonsEnabled(!game.busy);
+}
+
+/* ---------------- barras / status ---------------- */
+function updatePlayerBars(){
+  document.getElementById('player-hp-fill').style.width = clamp(game.hp/game.maxHp*100,0,100)+'%';
+  document.getElementById('player-mp-fill').style.width = clamp(game.mana/game.maxMana*100,0,100)+'%';
+  const tag = document.getElementById('player-status');
+  tag.classList.toggle('show', game.shield);
+}
+function updateEnemyBars(){
+  const e = game.enemy;
+  document.getElementById('enemy-hp-fill').style.width = clamp(e.hp/e.maxHp*100,0,100)+'%';
+  const tag = document.getElementById('enemy-status');
+  tag.classList.toggle('show', !!e.status);
+  const labels = { paralyzed:'Paralisado', slowed:'Atordoado', shield:'Protegido' };
+  tag.textContent = labels[e.status] || '';
+}
+
+function setSpellButtonsEnabled(enabled){
+  document.querySelectorAll('.spell-btn').forEach(btn => {
+    const cost = SPELLS.find(s=>s.id===btn.dataset.id).cost;
+    btn.disabled = !enabled || game.mana < cost;
+  });
+}
+
+/* ---------------- log ---------------- */
+function logMsg(text, cls){
+  const log = document.getElementById('battle-log');
+  const entry = document.createElement('div');
+  entry.className = 'entry ' + (cls||'system');
+  entry.textContent = text;
+  log.prepend(entry);
+  while(log.children.length > 40) log.removeChild(log.lastChild);
+}
+
+/* ---------------- iniciar um combate ---------------- */
+function startEnemy(i){
+  game.index = i;
+  game.busy = false;
+  game.shield = false;
+  game.shieldReduction = 0.5;
+  const template = game.gauntlet[i];
+  game.enemy = { ...template, hp: template.maxHp, status:null };
+  document.getElementById('enemy-name').textContent = game.enemy.name;
+  document.getElementById('enemy-role').textContent = game.enemy.label;
+  document.getElementById('enemy-panel').style.setProperty('--card-glow', template.house.glow);
+  refreshTrack();
+  updateEnemyBars();
+
+  if(i > 0){
+    const hpBefore = game.hp, mpBefore = game.mana;
+    game.hp = clamp(game.hp + 15, 0, game.maxHp);
+    game.mana = clamp(game.mana + 20, 0, game.maxMana);
+    updatePlayerBars(); // anima as barras subindo agora, no momento certo
+    const hpGained = game.hp - hpBefore, mpGained = game.mana - mpBefore;
+    if(hpGained > 0 || mpGained > 0){
+      logMsg(`Você recupera o fôlego: +${hpGained} de vida e +${mpGained} de mana.`, 'system');
+    } else {
+      logMsg('Você já está com vida e mana no máximo — sem tempo a perder.', 'system');
+    }
+  } else {
+    updatePlayerBars();
+  }
+
+  renderSpellbook(); // recalculado com a mana já atualizada, e reflete novos desbloqueios
+  if(i === 3){
+    logMsg('Você sente sua magia amadurecer: novos feitiços foram desbloqueados — Confringo, Fianto Duri e Impedimenta.', 'system');
+  }
+  logMsg(`${game.enemy.name} avança para o duelo.`, 'system');
+}
+
+/* ---------------- ações do jogador ---------------- */
+function castSpell(id){
+  if(game.busy) return;
+  const spell = SPELLS.find(s => s.id === id);
+  if(game.mana < spell.cost){ logMsg('Mana insuficiente para esse feitiço.', 'system'); return; }
+  game.busy = true;
+  setSpellButtonsEnabled(false);
+  game.mana -= spell.cost;
+
+  if(spell.type === 'ataque'){
+    let dmg = rand(spell.dmgMin, spell.dmgMax);
+    const crit = Math.random() < 0.14;
+    if(crit) dmg = Math.round(dmg * 1.6);
+    if(game.enemy.status === 'shield'){ dmg = Math.round(dmg*0.5); game.enemy.status = null; }
+    game.enemy.hp = clamp(game.enemy.hp - dmg, 0, game.enemy.maxHp);
+    logMsg(`Você conjura ${spell.name}${crit ? ' — um golpe certeiro' : ''}, causando ${dmg} de dano.`, 'player');
+    document.getElementById('enemy-panel').classList.add('shake');
+    if(crit) document.getElementById('enemy-panel').classList.add('flash-crit');
+    setTimeout(()=>{ document.getElementById('enemy-panel').classList.remove('shake','flash-crit'); }, 460);
+  } else if(spell.type === 'cura'){
+    const amt = rand(spell.healMin, spell.healMax);
+    game.hp = clamp(game.hp + amt, 0, game.maxHp);
+    logMsg(`Você conjura ${spell.name} e recupera ${amt} pontos de vida.`, 'player');
+    document.getElementById('player-panel').classList.add('flash-heal');
+    setTimeout(()=>document.getElementById('player-panel').classList.remove('flash-heal'), 520);
+  } else if(spell.type === 'defesa'){
+    game.shield = true;
+    game.shieldReduction = spell.reduction;
+    logMsg(`Você conjura ${spell.name}, erguendo uma barreira protetora.`, 'player');
+  } else if(spell.type === 'paralisia'){
+    const success = Math.random() < spell.chance;
+    if(success){
+      game.enemy.status = spell.mode === 'skip' ? 'paralyzed' : 'slowed';
+      const msg = spell.mode === 'skip'
+        ? `Você conjura ${spell.name}. ${game.enemy.name} está imobilizado.`
+        : `Você conjura ${spell.name}. ${game.enemy.name} está atordoado e ataca com menos força.`;
+      logMsg(msg, 'player');
+    } else {
+      logMsg(`Você conjura ${spell.name}, mas ${game.enemy.name} resiste ao efeito.`, 'player');
+    }
+  }
+
+  updatePlayerBars();
+  updateEnemyBars();
+
+  if(game.enemy.hp <= 0){
+    setTimeout(()=>onEnemyDefeated(), 500);
+    return;
+  }
+  setTimeout(()=>enemyTurn(), 950);
+}
+
+/* ---------------- turno do inimigo ---------------- */
+function enemyTurn(){
+  const e = game.enemy;
+  if(e.status === 'paralyzed'){
+    logMsg(`${e.name} está paralisado e não consegue agir.`, 'enemy');
+    e.status = null;
+    updateEnemyBars();
+    endEnemyTurn();
+    return;
+  }
+
+  const wasSlowed = e.status === 'slowed';
+  if(wasSlowed) e.status = null;
+
+  const hpRatio = e.hp / e.maxHp;
+  const roll = Math.random();
+  if(hpRatio < 0.35 && roll < 0.4){
+    const amt = rand(14, 22);
+    e.hp = clamp(e.hp + amt, 0, e.maxHp);
+    logMsg(`${e.name} conjura uma cura e recupera ${amt} pontos de vida.`, 'enemy');
+  } else if(roll < 0.18 && e.tier === 2){
+    e.status = 'shield';
+    logMsg(`${e.name} ergue uma barreira protetora.`, 'enemy');
+  } else {
+    let dmg = rand(e.atkMin, e.atkMax);
+    if(wasSlowed){ dmg = Math.round(dmg*0.5); logMsg(`Atordoado(a), ${e.name} ataca com menos força.`, 'system'); }
+    if(game.shield){ dmg = Math.round(dmg*(1-game.shieldReduction)); game.shield = false; logMsg(`Sua barreira absorve parte do golpe.`, 'system'); }
+    game.hp = clamp(game.hp - dmg, 0, game.maxHp);
+    logMsg(`${e.name} ataca e causa ${dmg} de dano a você.`, 'enemy');
+    document.getElementById('player-panel').classList.add('shake');
+    setTimeout(()=>document.getElementById('player-panel').classList.remove('shake'), 460);
+  }
+
+  updatePlayerBars();
+  updateEnemyBars();
+
+  if(game.hp <= 0){
+    setTimeout(()=>onPlayerDefeated(), 500);
+    return;
+  }
+  endEnemyTurn();
+}
+
+function endEnemyTurn(){
+  game.mana = clamp(game.mana + 9, 0, game.maxMana);
+  updatePlayerBars();
+  game.busy = false;
+  setSpellButtonsEnabled(true);
+}
+
+/* ---------------- resultado de combate ---------------- */
+function onEnemyDefeated(){
+  logMsg(`${game.enemy.name} foi derrotado(a).`, 'system');
+  const isLast = game.index === game.gauntlet.length - 1;
+  if(isLast){
+    openModal({
+      title: 'A jornada está completa',
+      text: `${game.playerName}, você enfrentou os alunos das outras casas e os diretores de toda Hogwarts. ${game.house.name} agora vê em você um verdadeiro exemplo de ${game.house.motto.toLowerCase()}.`,
+      actions: [
+        { label:'Ver dedicatória', action: () => { closeModal(); showScreen('screen-dedication'); } },
+        { label:'Voltar ao início', action: () => { closeModal(); showScreen('screen-menu'); } },
+      ]
+    });
+    return;
+  }
+  openModal({
+    title:'Duelo vencido',
+    text:`Você derrotou ${game.enemy.name}. Um novo desafiante se aproxima.`,
+    actions:[{ label:'Continuar', action: () => { closeModal(); startEnemy(game.index+1); } }]
+  });
+}
+
+function onPlayerDefeated(){
+  logMsg(`Você foi derrotado(a) por ${game.enemy.name}.`, 'system');
+  openModal({
+    title:'Você foi derrotado(a)',
+    text:`${game.enemy.name} provou ser forte demais desta vez. Recupere as forças e tente novamente.`,
+    actions:[
+      { label:'Tentar novamente', action: () => { closeModal(); retryCurrentEnemy(); } },
+      { label:'Voltar ao início', action: () => { closeModal(); showScreen('screen-menu'); } },
+    ]
+  });
+}
+function retryCurrentEnemy(){
+  game.hp = Math.round(game.maxHp * 0.7);
+  game.mana = Math.round(game.maxMana * 0.7);
+  game.shield = false;
+  startEnemy(game.index);
+}
+
+/* ---------------- modal genérico ---------------- */
+function openModal({title, text, actions}){
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-text').textContent = text;
+  const actionsEl = document.getElementById('modal-actions');
+  actionsEl.innerHTML = '';
+  actions.forEach(a => {
+    const btn = document.createElement('button');
+    btn.className = 'btn';
+    btn.textContent = a.label;
+    btn.addEventListener('click', a.action);
+    actionsEl.appendChild(btn);
+  });
+  document.getElementById('modal-overlay').classList.add('show');
+}
+function closeModal(){
+  document.getElementById('modal-overlay').classList.remove('show');
+}
+
+/* ---------------- inicialização ---------------- */
+renderMenuCrests();
+renderHouseGrid();
+spawnEmbers();
+</script>
+</body>
+</html>
