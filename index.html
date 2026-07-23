@@ -415,22 +415,26 @@ const HOUSES = [
   {
     id:'grifinoria', name:'Grifinória', animal:'leão', motto:'Coragem acima de tudo',
     primary:'#5c0f0f', secondary:'#d3a625', glow:'#e2b23a',
-    studentName:'Cassian Thorne', directorTitle:'Diretora', directorName:'Elowen Ashcroft'
+    studentName:'Harry Potter',
+    directorTitle:'Diretora', directorName:'Minerva McGonagall', directorSubject:'Transfiguração'
   },
   {
     id:'corvinal', name:'Corvinal', animal:'águia', motto:'A mente é a maior varinha',
     primary:'#0e1a40', secondary:'#946b2d', glow:'#5fa3d6',
-    studentName:'Priscilla Hawke', directorTitle:'Diretor', directorName:'Alaric Finch'
+    studentName:'Luna Lovegood',
+    directorTitle:'Diretor', directorName:'Filio Flitwick', directorSubject:'Feitiços'
   },
   {
     id:'sonserina', name:'Sonserina', animal:'serpente', motto:'Ambição forja destinos',
     primary:'#0f3a24', secondary:'#a9b0ac', glow:'#4fae7c',
-    studentName:'Cassius Blackwood', directorTitle:'Diretora', directorName:'Morgana Sable'
+    studentName:'Draco Malfoy',
+    directorTitle:'Diretor', directorName:'Severo Snape', directorSubject:'Poções e Defesa Contra as Artes das Trevas'
   },
   {
     id:'lufalufa', name:'Lufa-Lufa', animal:'texugo', motto:'Lealdade que não se abala',
-    primary:'#8a5a12', secondary:'#2c2420', glow:'#ecb939'
-  ,  directorTitle:'Diretor', directorName:'Cornelius Hart', studentName:'Tobias Wren'
+    primary:'#8a5a12', secondary:'#2c2420', glow:'#ecb939',
+    studentName:'Cedrico Diggory',
+    directorTitle:'Diretora', directorName:'Pomona Sprout', directorSubject:'Herbologia'
   },
 ];
 
@@ -632,7 +636,7 @@ function buildGauntlet(){
   const directorOrder = [...others, chosen]; // diretor da própria casa por último
   const stage2 = directorOrder.map((h, i) => ({
     name: h.directorName,
-    label: `${h.directorTitle} de ${h.name}`,
+    label: `${h.directorTitle} de ${h.name} · ${h.directorSubject}`,
     house: h, tier: 2,
     hp: 125 + i*16, maxHp: 125 + i*16,
     atkMin: 15 + i*2, atkMax: 23 + i*3,
